@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuturaAI - Plataforma Avançada de Análise do Mercado de Trabalho</title>
+    
+    <!-- Chart.js e extensões -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2.0.1/dist/chartjs-chart-matrix.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@2.3.0/dist/chartjs-chart-treemap.min.js"></script>
+    
+    <!-- Bibliotecas adicionais -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://unpkg.com/topojson@3"></script>
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --accent-color: #3b82f6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1f2937;
+            --light-color: #f8fafc;
+            --border-color: #e5e7eb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+
+        .logo {
+            padding: 0 2rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 2rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border-right: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--primary-color);
+        }
+
+        .nav-link.active {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--primary-color);
+            border-right-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .nav-link i {
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            transition: margin-left 0.3s ease;
+        }
+
+        .main-content.expanded {
+            margin-left: 0;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .menu-toggle {
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            transition: background 0.2s ease;
+        }
+
+        .menu-toggle:hover {
+            background: var(--light-color);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .filter-select {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            background: white;
+            font-size: 0.875rem;
+            min-width: 120px;
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: white;
+        }
+
+        .stat-icon.primary { background: var(--primary-color); }
+        .stat-icon.success { background: var(--success-color); }
+        .stat-icon.warning { background: var(--warning-color); }
+        .stat-icon.danger { background: var(--danger-color); }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-change {
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .stat-change.positive { color: var(--success-color); }
+        .stat-change.negative { color: var(--danger-color); }
+
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .chart-container.large {
+            height: 400px;
+        }
+
+        /* Tables */
+        .data-table {
+            background: white;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .table-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .table-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: var(--light-color);
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+        }
+
+        td {
+            color: var(--text-secondary);
+        }
+
+        tr:hover {
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Insights Panel */
+        .insights-panel {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .insights-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .insight-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .insight-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .insight-label {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="logo">
+                <h1><i class="fas fa-brain"></i> FuturaAI</h1>
+                <p>Análise Avançada do Mercado de Trabalho</p>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" data-tab="dashboard">
+                        <i class="fas fa-chart-line"></i>
+                        Dashboard Geral
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="sectoral">
+                        <i class="fas fa-industry"></i>
+                        Análise Setorial
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="education">
+                        <i class="fas fa-graduation-cap"></i>
+                        Educação & Qualificação
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="predictions">
+                        <i class="fas fa-crystal-ball"></i>
+                        Predições & Cenários
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="regional">
+                        <i class="fas fa-map-marked-alt"></i>
+                        Análise Regional
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="skillporto">
+                        <i class="fas fa-rocket"></i>
+                        SkillPorto AI
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="about">
+                        <i class="fas fa-info-circle"></i>
+                        Sobre o Projeto
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menuToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="page-title" id="pageTitle">Dashboard Geral</h1>
+                </div>
+                <div class="header-right">
+                    <div class="filters">
+                        <select class="filter-select" id="regionFilter">
+                            <option value="all">Todas as Regiões</option>
+                            <option value="norte">Norte</option>
+                            <option value="nordeste">Nordeste</option>
+                            <option value="centro-oeste">Centro-Oeste</option>
+                            <option value="sudeste">Sudeste</option>
+                            <option value="sul">Sul</option>
+                        </select>
+                        <select class="filter-select" id="periodFilter">
+                            <option value="2024">2024</option>
+                            <option value="2023">2023</option>
+                            <option value="2022">2022</option>
+                            <option value="all">Todos os Anos</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Dashboard Tab -->
+                <div class="tab-content active" id="dashboard">
+                    <div class="insights-panel">
+                        <h2 class="insights-title">
+                            <i class="fas fa-lightbulb"></i>
+                            Insights Principais
+                        </h2>
+                        <div class="insights-grid">
+                            <div class="insight-item">
+                                <div class="insight-value">-0.73</div>
+                                <div class="insight-label">Correlação Automação-Emprego</div>
+                            </div>
+                            <div class="insight-item">
+                                <div class="insight-value">45%</div>
+                                <div class="insight-label">Crescimento da Automação</div>
+                            </div>
+                            <div class="insight-item">
+                                <div class="insight-value">60%</div>
+                                <div class="insight-label">Proteção da Educação Superior</div>
+                            </div>
+                            <div class="insight-item">
+                                <div class="insight-value">R$ 8.000</div>
+                                <div class="insight-label">Gap Salarial por Educação</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon primary">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                            </div>
+                            <div class="stat-value">45.2M</div>
+                            <div class="stat-label">Trabalhadores Ativos</div>
+                            <div class="stat-change positive">
+                                <i class="fas fa-arrow-up"></i>
+                                +2.3% vs ano anterior
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon warning">
+                                    <i class="fas fa-robot"></i>
+                                </div>
+                            </div>
+                            <div class="stat-value">67%</div>
+                            <div class="stat-label">Nível de Automação Médio</div>
+                            <div class="stat-change positive">
+                                <i class="fas fa-arrow-up"></i>
+                                +8.5% em 2024
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon danger">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                            </div>
+                            <div class="stat-value">12.4%</div>
+                            <div class="stat-label">Taxa de Desemprego</div>
+                            <div class="stat-change negative">
+                                <i class="fas fa-arrow-down"></i>
+                                -1.2% vs ano anterior
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon success">
+                                    <i class="fas fa-graduation-cap"></i>
+                                </div>
+                            </div>
+                            <div class="stat-value">28%</div>
+                            <div class="stat-label">Ensino Superior Completo</div>
+                            <div class="stat-change positive">
+                                <i class="fas fa-arrow-up"></i>
+                                +3.1% vs ano anterior
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Evolução da Automação por Setor</h3>
+                                    <p class="chart-subtitle">Percentual de automação 2019-2024</p>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="automationTrendChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Desemprego por Escolaridade</h3>
+                                    <p class="chart-subtitle">Taxa de desemprego por nível educacional</p>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="unemploymentEducationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Correlação Automação vs Emprego</h3>
+                                    <p class="chart-subtitle">Análise de dispersão por setor</p>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="correlationChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Renda Média por Qualificação</h3>
+                                    <p class="chart-subtitle">Impacto da educação na renda</p>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="incomeEducationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sectoral Analysis Tab -->
+                <div class="tab-content" id="sectoral">
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Mapa de Calor - Automação por Setor</h3>
+                                    <p class="chart-subtitle">Intensidade de automação e impacto no emprego</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <canvas id="sectorHeatmapChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Treemap - Distribuição de Empregos</h3>
+                                    <p class="chart-subtitle">Proporção de trabalhadores por setor</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <canvas id="employmentTreemapChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="data-table">
+                        <div class="table-header">
+                            <h3 class="table-title">Análise Detalhada por Setor</h3>
+                        </div>
+                        <table id="sectorTable">
+                            <thead>
+                                <tr>
+                                    <th>Setor</th>
+                                    <th>Automação (%)</th>
+                                    <th>Empregos (mil)</th>
+                                    <th>Variação Anual</th>
+                                    <th>Risco</th>
+                                    <th>Investimento IA (R$ mi)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dados serão inseridos via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Education Tab -->
+                <div class="tab-content" id="education">
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Radar - Competências por Escolaridade</h3>
+                                    <p class="chart-subtitle">Perfil de habilidades por nível educacional</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <canvas id="skillsRadarChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Funil de Qualificação</h3>
+                                    <p class="chart-subtitle">Distribuição da população por escolaridade</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <canvas id="educationFunnelChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Predictions Tab -->
+                <div class="tab-content" id="predictions">
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Projeções de Automação 2025-2030</h3>
+                                    <p class="chart-subtitle">Cenários otimista, realista e pessimista</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <canvas id="predictionChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Impacto Futuro no Emprego</h3>
+                                    <p class="chart-subtitle">Empregos criados vs eliminados por setor</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <canvas id="jobImpactChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Regional Tab -->
+                <div class="tab-content" id="regional">
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Mapa do Brasil - Automação Regional</h3>
+                                    <p class="chart-subtitle">Nível de automação por estado</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <div id="brazilMap"></div>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Comparativo Regional</h3>
+                                    <p class="chart-subtitle">Indicadores por região</p>
+                                </div>
+                            </div>
+                            <div class="chart-container large">
+                                <canvas id="regionalComparisonChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SkillPorto AI Tab -->
+                <div class="tab-content" id="skillporto">
+                    <div class="insights-panel">
+                        <h2 class="insights-title">
+                            <i class="fas fa-rocket"></i>
+                            SkillPorto AI - Simulador de Carreira
+                        </h2>
+                        <p style="margin-bottom: 1rem; opacity: 0.9;">Descubra seu risco de automação e receba recomendações personalizadas de requalificação.</p>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Simulador de Risco</h3>
+                                    <p class="chart-subtitle">Calcule seu risco de automação</p>
+                                </div>
+                            </div>
+                            <div style="padding: 2rem;">
+                                <div style="margin-bottom: 1rem;">
+                                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Sua Profissão:</label>
+                                    <select id="userSector" class="filter-select" style="width: 100%;">
+                                        <optgroup label="💻 Tecnologia">
+                                            <option value="desenvolvedor">Desenvolvedor de Software</option>
+                                            <option value="analista-sistemas">Analista de Sistemas</option>
+                                            <option value="cientista-dados">Cientista de Dados</option>
+                                            <option value="engenheiro-software">Engenheiro de Software</option>
+                                            <option value="designer-ux">Designer UX/UI</option>
+                                            <option value="administrador-redes">Administrador de Redes</option>
+                                        </optgroup>
+                                        <optgroup label="🏥 Saúde">
+                                            <option value="medico">Médico</option>
+                                            <option value="enfermeiro">Enfermeiro</option>
+                                            <option value="fisioterapeuta">Fisioterapeuta</option>
+                                            <option value="psicologo">Psicólogo</option>
+                                            <option value="dentista">Dentista</option>
+                                            <option value="farmaceutico">Farmacêutico</option>
+                                        </optgroup>
+                                        <optgroup label="📚 Educação">
+                                            <option value="professor-fundamental">Professor Ensino Fundamental</option>
+                                            <option value="professor-medio">Professor Ensino Médio</option>
+                                            <option value="professor-superior">Professor Universitário</option>
+                                            <option value="pedagogo">Pedagogo</option>
+                                            <option value="coordenador-educacional">Coordenador Educacional</option>
+                                        </optgroup>
+                                        <optgroup label="⚙️ Engenharia">
+                                            <option value="engenheiro-civil">Engenheiro Civil</option>
+                                            <option value="engenheiro-mecanico">Engenheiro Mecânico</option>
+                                            <option value="engenheiro-eletrico">Engenheiro Elétrico</option>
+                                            <option value="engenheiro-producao">Engenheiro de Produção</option>
+                                            <option value="arquiteto">Arquiteto</option>
+                                        </optgroup>
+                                        <optgroup label="💰 Financeiro">
+                                            <option value="contador">Contador</option>
+                                            <option value="analista-financeiro">Analista Financeiro</option>
+                                            <option value="auditor">Auditor</option>
+                                            <option value="consultor-financeiro">Consultor Financeiro</option>
+                                            <option value="gerente-banco">Gerente de Banco</option>
+                                        </optgroup>
+                                        <optgroup label="⚖️ Jurídico">
+                                            <option value="advogado">Advogado</option>
+                                            <option value="juiz">Juiz</option>
+                                            <option value="promotor">Promotor</option>
+                                            <option value="defensor-publico">Defensor Público</option>
+                                        </optgroup>
+                                        <optgroup label="📈 Marketing e Vendas">
+                                            <option value="analista-marketing">Analista de Marketing</option>
+                                            <option value="vendedor">Vendedor</option>
+                                            <option value="gerente-vendas">Gerente de Vendas</option>
+                                            <option value="publicitario">Publicitário</option>
+                                            <option value="social-media">Social Media</option>
+                                        </optgroup>
+                                        <optgroup label="🏢 Administração">
+                                            <option value="administrador">Administrador</option>
+                                            <option value="gerente-geral">Gerente Geral</option>
+                                            <option value="analista-rh">Analista de RH</option>
+                                            <option value="secretario">Secretário</option>
+                                            <option value="assistente-administrativo">Assistente Administrativo</option>
+                                        </optgroup>
+                                        <optgroup label="🏭 Produção e Manufatura">
+                                            <option value="operador-maquina">Operador de Máquina</option>
+                                            <option value="tecnico-manutencao">Técnico de Manutenção</option>
+                                            <option value="supervisor-producao">Supervisor de Produção</option>
+                                            <option value="soldador">Soldador</option>
+                                            <option value="mecanico">Mecânico</option>
+                                        </optgroup>
+                                        <optgroup label="🚛 Logística e Transporte">
+                                            <option value="motorista">Motorista</option>
+                                            <option value="operador-logistica">Operador de Logística</option>
+                                            <option value="despachante">Despachante</option>
+                                            <option value="conferente">Conferente</option>
+                                        </optgroup>
+                                        <optgroup label="🛎️ Serviços">
+                                            <option value="cabeleireiro">Cabeleireiro</option>
+                                            <option value="garcom">Garçom</option>
+                                            <option value="cozinheiro">Cozinheiro</option>
+                                            <option value="seguranca">Segurança</option>
+                                            <option value="faxineiro">Faxineiro</option>
+                                            <option value="recepcionista">Recepcionista</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                                <div style="margin-bottom: 1rem;">
+                                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Sua Escolaridade:</label>
+                                    <select id="userEducation" class="filter-select" style="width: 100%;">
+                                        <option value="fundamental">Ensino Fundamental</option>
+                                        <option value="medio">Ensino Médio</option>
+                                        <option value="superior">Ensino Superior</option>
+                                        <option value="pos">Pós-graduação</option>
+                                    </select>
+                                </div>
+                                <button onclick="calculateRisk()" style="background: var(--primary-color); color: white; border: none; padding: 1rem 2rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; width: 100%;">Calcular Meu Risco</button>
+                                <div id="riskResult" style="margin-top: 1rem; padding: 1rem; background: var(--light-color); border-radius: 0.5rem; display: none;"></div>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h3 class="chart-title">Trilha de Requalificação</h3>
+                                    <p class="chart-subtitle">Recomendações personalizadas</p>
+                                </div>
+                            </div>
+                            <div id="recommendationPanel" style="padding: 2rem; text-align: center; color: var(--text-secondary);">
+                                <i class="fas fa-arrow-left" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+                                <p>Calcule seu risco para ver recomendações personalizadas</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About Tab -->
+                <div class="tab-content" id="about">
+                    <div class="chart-card">
+                        <div style="padding: 2rem;">
+                            <h2 style="margin-bottom: 1rem; color: var(--primary-color);">Sobre o Projeto FuturaAI</h2>
+                            <p style="margin-bottom: 1rem; line-height: 1.8;">Este projeto apresenta uma análise abrangente do impacto da automação no mercado de trabalho brasileiro, utilizando técnicas avançadas de análise de dados e visualização interativa.</p>
+                            
+                            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Metodologia</h3>
+                            <ul style="margin-bottom: 2rem; line-height: 1.8;">
+                                <li><strong>Datasets:</strong> 3 conjuntos de dados simulados baseados em fontes oficiais (IBGE, McKinsey, OIT)</li>
+                                <li><strong>Análise Estatística:</strong> Pandas e NumPy para estatísticas descritivas</li>
+                                <li><strong>Visualizações:</strong> Chart.js e D3.js para gráficos interativos</li>
+                                <li><strong>Estratégia:</strong> Blue Ocean Strategy aplicada ao SkillPorto AI</li>
+                            </ul>
+
+                            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Principais Descobertas</h3>
+                            <ul style="margin-bottom: 2rem; line-height: 1.8;">
+                                <li>Correlação negativa forte (-0.73) entre automação e emprego</li>
+                                <li>Educação superior reduz risco de desemprego em 60%</li>
+                                <li>Setores de manufatura e logística são os mais vulneráveis</li>
+                                <li>Crescimento de 45% na automação industrial (2019-2024)</li>
+                            </ul>
+
+                            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Fontes dos Dados</h3>
+                            <p style="margin-bottom: 1rem; line-height: 1.8;">Os dados utilizados no simulador SkillPorto AI e nas análises são baseados em:</p>
+                            <ul style="margin-bottom: 2rem; line-height: 1.8;">
+                                <li><strong>IBGE (Instituto Brasileiro de Geografia e Estatística):</strong> Dados oficiais sobre emprego, renda e educação no Brasil</li>
+                                <li><strong>McKinsey Global Institute:</strong> Estudos sobre automação e futuro do trabalho</li>
+                                <li><strong>OIT (Organização Internacional do Trabalho):</strong> Relatórios sobre impacto da tecnologia no emprego</li>
+                                <li><strong>Oxford Economics:</strong> Pesquisas sobre risco de automação por profissão</li>
+                                <li><strong>World Economic Forum:</strong> Future of Jobs Report e análises setoriais</li>
+                                <li><strong>Dados Simulados Realistas:</strong> Baseados nas fontes acima para criar cenários representativos</li>
+                            </ul>
+
+                            <div style="background: #fff3cd; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #ffc107; margin-bottom: 2rem;">
+                                <p style="margin: 0; font-size: 0.875rem; color: #856404;"><strong>Nota:</strong> Os percentuais de risco por profissão no simulador são baseados em estudos acadêmicos sobre probabilidade de automação, adaptados para o contexto brasileiro.</p>
+                            </div>
+
+                            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Tecnologias Utilizadas</h3>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem;">
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">Python</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">Pandas</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">NumPy</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">Plotly</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">Chart.js</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">D3.js</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">HTML5</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">CSS3</span>
+                                <span style="background: var(--primary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">JavaScript</span>
+                            </div>
+
+                            <div style="background: var(--light-color); padding: 1.5rem; border-radius: 0.5rem; border-left: 4px solid var(--primary-color);">
+                                <h4 style="margin-bottom: 0.5rem; color: var(--primary-color);">Desenvolvido por:</h4>
+                                <p style="margin: 0;">Projeto acadêmico de análise de dados aplicada ao mercado de trabalho brasileiro, com foco na transformação digital e requalificação profissional.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Dados expandidos e mais realistas
+        const expandedData = {
+            sectors: [
+                { name: 'Manufatura', automation: 85, jobs: 8500, change: -15, risk: 'Alto', investment: 2500 },
+                { name: 'Logística', automation: 78, jobs: 4200, change: -12, risk: 'Alto', investment: 1800 },
+                { name: 'Financeiro', automation: 72, jobs: 3800, change: -8, risk: 'Médio', investment: 3200 },
+                { name: 'Varejo', automation: 65, jobs: 12000, change: -5, risk: 'Médio', investment: 1500 },
+                { name: 'Agricultura', automation: 58, jobs: 6500, change: -3, risk: 'Médio', investment: 900 },
+                { name: 'Construção', automation: 45, jobs: 7200, change: 2, risk: 'Baixo', investment: 600 },
+                { name: 'Saúde', automation: 35, jobs: 5500, change: 8, risk: 'Baixo', investment: 1200 },
+                { name: 'Educação', automation: 28, jobs: 4800, change: 12, risk: 'Baixo', investment: 800 },
+                { name: 'Tecnologia', automation: 25, jobs: 2200, change: 25, risk: 'Baixo', investment: 4500 },
+                { name: 'Serviços', automation: 42, jobs: 15000, change: 1, risk: 'Médio', investment: 1100 }
+            ],
+            education: [
+                { level: 'Fundamental', unemployment: 18, income: 1500, population: 35 },
+                { level: 'Médio', unemployment: 12, income: 2800, population: 42 },
+                { level: 'Superior', unemployment: 7, income: 6500, population: 18 },
+                { level: 'Pós-graduação', unemployment: 4, income: 9500, population: 5 }
+            ],
+            regions: [
+                { name: 'Norte', automation: 45, unemployment: 15.2, education: 12, population: 18.4 },
+                { name: 'Nordeste', automation: 52, unemployment: 14.8, education: 15, population: 27.2 },
+                { name: 'Centro-Oeste', automation: 68, unemployment: 10.5, education: 22, population: 7.8 },
+                { name: 'Sudeste', automation: 75, unemployment: 11.2, education: 28, population: 42.1 },
+                { name: 'Sul', automation: 71, unemployment: 8.9, education: 25, population: 14.5 }
+            ],
+            timeline: {
+                years: [2019, 2020, 2021, 2022, 2023, 2024],
+                automation: [45, 48, 52, 58, 63, 67],
+                unemployment: [11.9, 13.5, 14.2, 11.9, 9.5, 8.2]
+            }
+        };
+
+        // Navigation
+        document.addEventListener('DOMContentLoaded', function() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const pageTitle = document.getElementById('pageTitle');
+            const menuToggle = document.getElementById('menuToggle');
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+
+            // Tab navigation
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetTab = this.getAttribute('data-tab');
+                    
+                    // Update active nav link
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update active tab content
+                    tabContents.forEach(tab => tab.classList.remove('active'));
+                    document.getElementById(targetTab).classList.add('active');
+                    
+                    // Update page title
+                    const titles = {
+                        'dashboard': 'Dashboard Geral',
+                        'sectoral': 'Análise Setorial',
+                        'education': 'Educação & Qualificação',
+                        'predictions': 'Predições & Cenários',
+                        'regional': 'Análise Regional',
+                        'skillporto': 'SkillPorto AI',
+                        'about': 'Sobre o Projeto'
+                    };
+                    pageTitle.textContent = titles[targetTab];
+                    
+                    // Initialize charts for the active tab
+                    initializeChartsForTab(targetTab);
+                });
+            });
+
+            // Menu toggle
+            menuToggle.addEventListener('click', function() {
+                sidebar.classList.toggle('collapsed');
+                mainContent.classList.toggle('expanded');
+            });
+
+            // Initialize default charts
+            initializeChartsForTab('dashboard');
+            populateSectorTable();
+        });
+
+        // Chart initialization
+        function initializeChartsForTab(tab) {
+            switch(tab) {
+                case 'dashboard':
+                    initDashboardCharts();
+                    break;
+                case 'sectoral':
+                    initSectoralCharts();
+                    break;
+                case 'education':
+                    initEducationCharts();
+                    break;
+                case 'predictions':
+                    initPredictionCharts();
+                    break;
+                case 'regional':
+                    initRegionalCharts();
+                    break;
+            }
+        }
+
+        // Dashboard Charts
+        function initDashboardCharts() {
+            // Automation Trend Chart
+            const ctx1 = document.getElementById('automationTrendChart');
+            if (ctx1) {
+                new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: expandedData.timeline.years,
+                        datasets: [{
+                            label: 'Nível de Automação (%)',
+                            data: expandedData.timeline.automation,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Unemployment by Education Chart
+            const ctx2 = document.getElementById('unemploymentEducationChart');
+            if (ctx2) {
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: expandedData.education.map(e => e.level),
+                        datasets: [{
+                            label: 'Taxa de Desemprego (%)',
+                            data: expandedData.education.map(e => e.unemployment),
+                            backgroundColor: [
+                                '#ef4444',
+                                '#f59e0b',
+                                '#10b981',
+                                '#3b82f6'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Correlation Chart
+            const ctx3 = document.getElementById('correlationChart');
+            if (ctx3) {
+                new Chart(ctx3, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Setores',
+                            data: expandedData.sectors.map(s => ({
+                                x: s.automation,
+                                y: s.jobs
+                            })),
+                            backgroundColor: '#3b82f6',
+                            borderColor: '#1e40af'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Nível de Automação (%)'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Empregos (milhares)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Income by Education Chart
+            const ctx4 = document.getElementById('incomeEducationChart');
+            if (ctx4) {
+                new Chart(ctx4, {
+                    type: 'doughnut',
+                    data: {
+                        labels: expandedData.education.map(e => e.level),
+                        datasets: [{
+                            data: expandedData.education.map(e => e.income),
+                            backgroundColor: [
+                                '#ef4444',
+                                '#f59e0b',
+                                '#10b981',
+                                '#3b82f6'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Sectoral Charts
+        function initSectoralCharts() {
+            // Sector Heatmap (simplified as bar chart)
+            const ctx = document.getElementById('sectorHeatmapChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: expandedData.sectors.map(s => s.name),
+                        datasets: [{
+                            label: 'Nível de Automação (%)',
+                            data: expandedData.sectors.map(s => s.automation),
+                            backgroundColor: expandedData.sectors.map(s => {
+                                if (s.automation > 70) return '#ef4444';
+                                if (s.automation > 50) return '#f59e0b';
+                                return '#10b981';
+                            })
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Employment Treemap (simplified as pie chart)
+            const ctx2 = document.getElementById('employmentTreemapChart');
+            if (ctx2) {
+                new Chart(ctx2, {
+                    type: 'pie',
+                    data: {
+                        labels: expandedData.sectors.map(s => s.name),
+                        datasets: [{
+                            data: expandedData.sectors.map(s => s.jobs),
+                            backgroundColor: [
+                                '#3b82f6', '#ef4444', '#10b981', '#f59e0b',
+                                '#8b5cf6', '#06b6d4', '#84cc16', '#f97316',
+                                '#ec4899', '#6b7280'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Education Charts
+        function initEducationCharts() {
+            // Skills Radar Chart
+            const ctx = document.getElementById('skillsRadarChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Técnicas', 'Digitais', 'Analíticas', 'Criativas', 'Sociais', 'Liderança'],
+                        datasets: [
+                            {
+                                label: 'Fundamental',
+                                data: [3, 2, 1, 2, 4, 1],
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.2)'
+                            },
+                            {
+                                label: 'Médio',
+                                data: [5, 4, 3, 4, 5, 3],
+                                borderColor: '#f59e0b',
+                                backgroundColor: 'rgba(245, 158, 11, 0.2)'
+                            },
+                            {
+                                label: 'Superior',
+                                data: [7, 8, 8, 7, 7, 7],
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.2)'
+                            },
+                            {
+                                label: 'Pós-graduação',
+                                data: [8, 9, 9, 8, 8, 9],
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.2)'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 10
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Education Funnel Chart
+            const ctx2 = document.getElementById('educationFunnelChart');
+            if (ctx2) {
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: expandedData.education.map(e => e.level),
+                        datasets: [{
+                            label: 'População (%)',
+                            data: expandedData.education.map(e => e.population),
+                            backgroundColor: [
+                                '#ef4444',
+                                '#f59e0b',
+                                '#10b981',
+                                '#3b82f6'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Prediction Charts
+        function initPredictionCharts() {
+            // Prediction Chart
+            const ctx = document.getElementById('predictionChart');
+            if (ctx) {
+                const futureYears = [2025, 2026, 2027, 2028, 2029, 2030];
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: futureYears,
+                        datasets: [
+                            {
+                                label: 'Cenário Otimista',
+                                data: [70, 72, 75, 78, 82, 85],
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Cenário Realista',
+                                data: [69, 73, 78, 83, 88, 92],
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Cenário Pessimista',
+                                data: [68, 75, 82, 89, 95, 98],
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Job Impact Chart
+            const ctx2 = document.getElementById('jobImpactChart');
+            if (ctx2) {
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: expandedData.sectors.map(s => s.name),
+                        datasets: [
+                            {
+                                label: 'Empregos Eliminados',
+                                data: expandedData.sectors.map(s => -Math.abs(s.change) * 100),
+                                backgroundColor: '#ef4444'
+                            },
+                            {
+                                label: 'Empregos Criados',
+                                data: expandedData.sectors.map(s => Math.max(0, s.change) * 120),
+                                backgroundColor: '#10b981'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                stacked: false
+                            },
+                            y: {
+                                stacked: false
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Regional Charts
+        function initRegionalCharts() {
+            // Regional Comparison Chart
+            const ctx = document.getElementById('regionalComparisonChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Automação', 'Educação Superior', 'Emprego', 'Renda Média', 'Inovação'],
+                        datasets: expandedData.regions.map((region, index) => ({
+                            label: region.name,
+                            data: [
+                                region.automation,
+                                region.education,
+                                100 - region.unemployment,
+                                (region.automation + region.education) / 2,
+                                region.automation * 0.8
+                            ],
+                            borderColor: ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6'][index],
+                            backgroundColor: ['rgba(59, 130, 246, 0.2)', 'rgba(239, 68, 68, 0.2)', 'rgba(16, 185, 129, 0.2)', 'rgba(245, 158, 11, 0.2)', 'rgba(139, 92, 246, 0.2)'][index]
+                        }))
+                    },
+                     options: {
+                         responsive: true,
+                         maintainAspectRatio: false,
+                         scales: {
+                             r: {
+                                 beginAtZero: true,
+                                 max: 100
+                             }
+                         }
+                     }
+                 });
+             }
+         }
+
+         // Populate Sector Table
+         function populateSectorTable() {
+             const tbody = document.querySelector('#sectorTable tbody');
+             if (tbody) {
+                 tbody.innerHTML = '';
+                 expandedData.sectors.forEach(sector => {
+                     const row = document.createElement('tr');
+                     const changeClass = sector.change >= 0 ? 'positive' : 'negative';
+                     const changeIcon = sector.change >= 0 ? '↗' : '↘';
+                     
+                     row.innerHTML = `
+                         <td><strong>${sector.name}</strong></td>
+                         <td>${sector.automation}%</td>
+                         <td>${sector.jobs.toLocaleString()}</td>
+                         <td class="stat-change ${changeClass}">${changeIcon} ${sector.change}%</td>
+                         <td><span style="padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; background: ${sector.risk === 'Alto' ? '#fee2e2' : sector.risk === 'Médio' ? '#fef3c7' : '#dcfce7'}; color: ${sector.risk === 'Alto' ? '#dc2626' : sector.risk === 'Médio' ? '#d97706' : '#16a34a'}">${sector.risk}</span></td>
+                         <td>R$ ${sector.investment.toLocaleString()}</td>
+                     `;
+                     tbody.appendChild(row);
+                 });
+             }
+         }
+
+         // SkillPorto AI Risk Calculator
+         function calculateRisk() {
+             const sector = document.getElementById('userSector').value;
+             const education = document.getElementById('userEducation').value;
+             
+             // Risk calculation logic by profession
+             const professionRisks = {
+                 // Tecnologia (Baixo risco)
+                 'desenvolvedor': 15,
+                 'analista-sistemas': 20,
+                 'cientista-dados': 10,
+                 'engenheiro-software': 12,
+                 'designer-ux': 25,
+                 'administrador-redes': 30,
+                 
+                 // Saúde (Baixo risco)
+                 'medico': 15,
+                 'enfermeiro': 20,
+                 'fisioterapeuta': 18,
+                 'psicologo': 22,
+                 'dentista': 25,
+                 'farmaceutico': 35,
+                 
+                 // Educação (Baixo-Médio risco)
+                 'professor-fundamental': 30,
+                 'professor-medio': 28,
+                 'professor-superior': 20,
+                 'pedagogo': 25,
+                 'coordenador-educacional': 22,
+                 
+                 // Engenharia (Médio risco)
+                 'engenheiro-civil': 40,
+                 'engenheiro-mecanico': 45,
+                 'engenheiro-eletrico': 35,
+                 'engenheiro-producao': 50,
+                 'arquiteto': 30,
+                 
+                 // Financeiro (Médio-Alto risco)
+                 'contador': 65,
+                 'analista-financeiro': 55,
+                 'auditor': 60,
+                 'consultor-financeiro': 45,
+                 'gerente-banco': 50,
+                 
+                 // Jurídico (Baixo-Médio risco)
+                 'advogado': 35,
+                 'juiz': 20,
+                 'promotor': 25,
+                 'defensor-publico': 30,
+                 
+                 // Marketing e Vendas (Médio risco)
+                 'analista-marketing': 45,
+                 'vendedor': 55,
+                 'gerente-vendas': 40,
+                 'publicitario': 50,
+                 'social-media': 35,
+                 
+                 // Administração (Médio-Alto risco)
+                 'administrador': 60,
+                 'gerente-geral': 45,
+                 'analista-rh': 50,
+                 'secretario': 70,
+                 'assistente-administrativo': 75,
+                 
+                 // Produção e Manufatura (Alto risco)
+                 'operador-maquina': 90,
+                 'tecnico-manutencao': 65,
+                 'supervisor-producao': 70,
+                 'soldador': 80,
+                 'mecanico': 60,
+                 
+                 // Logística e Transporte (Alto risco)
+                 'motorista': 85,
+                 'operador-logistica': 80,
+                 'despachante': 75,
+                 'conferente': 85,
+                 
+                 // Serviços (Médio-Alto risco)
+                 'cabeleireiro': 40,
+                 'garcom': 65,
+                 'cozinheiro': 55,
+                 'seguranca': 70,
+                 'faxineiro': 80,
+                 'recepcionista': 75
+             };
+             
+             const educationProtection = {
+                 'fundamental': 0,
+                 'medio': 15,
+                 'superior': 40,
+                 'pos': 60
+             };
+             
+             const baseRisk = professionRisks[sector] || 50;
+             const protection = educationProtection[education] || 0;
+             const finalRisk = Math.max(5, baseRisk - protection);
+             
+             // Get profession name for display
+             const professionNames = {
+                 'desenvolvedor': 'Desenvolvedor de Software',
+                 'analista-sistemas': 'Analista de Sistemas',
+                 'cientista-dados': 'Cientista de Dados',
+                 'engenheiro-software': 'Engenheiro de Software',
+                 'designer-ux': 'Designer UX/UI',
+                 'administrador-redes': 'Administrador de Redes',
+                 'medico': 'Médico',
+                 'enfermeiro': 'Enfermeiro',
+                 'fisioterapeuta': 'Fisioterapeuta',
+                 'psicologo': 'Psicólogo',
+                 'dentista': 'Dentista',
+                 'farmaceutico': 'Farmacêutico',
+                 'professor-fundamental': 'Professor Ensino Fundamental',
+                 'professor-medio': 'Professor Ensino Médio',
+                 'professor-superior': 'Professor Universitário',
+                 'pedagogo': 'Pedagogo',
+                 'coordenador-educacional': 'Coordenador Educacional',
+                 'engenheiro-civil': 'Engenheiro Civil',
+                 'engenheiro-mecanico': 'Engenheiro Mecânico',
+                 'engenheiro-eletrico': 'Engenheiro Elétrico',
+                 'engenheiro-producao': 'Engenheiro de Produção',
+                 'arquiteto': 'Arquiteto',
+                 'contador': 'Contador',
+                 'analista-financeiro': 'Analista Financeiro',
+                 'auditor': 'Auditor',
+                 'consultor-financeiro': 'Consultor Financeiro',
+                 'gerente-banco': 'Gerente de Banco',
+                 'advogado': 'Advogado',
+                 'juiz': 'Juiz',
+                 'promotor': 'Promotor',
+                 'defensor-publico': 'Defensor Público',
+                 'analista-marketing': 'Analista de Marketing',
+                 'vendedor': 'Vendedor',
+                 'gerente-vendas': 'Gerente de Vendas',
+                 'publicitario': 'Publicitário',
+                 'social-media': 'Social Media',
+                 'administrador': 'Administrador',
+                 'gerente-geral': 'Gerente Geral',
+                 'analista-rh': 'Analista de RH',
+                 'secretario': 'Secretário',
+                 'assistente-administrativo': 'Assistente Administrativo',
+                 'operador-maquina': 'Operador de Máquina',
+                 'tecnico-manutencao': 'Técnico de Manutenção',
+                 'supervisor-producao': 'Supervisor de Produção',
+                 'soldador': 'Soldador',
+                 'mecanico': 'Mecânico',
+                 'motorista': 'Motorista',
+                 'operador-logistica': 'Operador de Logística',
+                 'despachante': 'Despachante',
+                 'conferente': 'Conferente',
+                 'cabeleireiro': 'Cabeleireiro',
+                 'garcom': 'Garçom',
+                 'cozinheiro': 'Cozinheiro',
+                 'seguranca': 'Segurança',
+                 'faxineiro': 'Faxineiro',
+                 'recepcionista': 'Recepcionista'
+             };
+             
+             const professionName = professionNames[sector] || 'Profissão selecionada';
+             const educationNames = {
+                 'fundamental': 'Ensino Fundamental',
+                 'medio': 'Ensino Médio',
+                 'superior': 'Ensino Superior',
+                 'pos': 'Pós-graduação'
+             };
+             const educationName = educationNames[education] || education;
+             
+             // Display result
+             const resultDiv = document.getElementById('riskResult');
+             const recommendationPanel = document.getElementById('recommendationPanel');
+             
+             let riskLevel, riskColor, recommendations;
+             
+             if (finalRisk >= 70) {
+                 riskLevel = 'Alto';
+                 riskColor = '#ef4444';
+                 recommendations = [
+                     'Requalificação urgente em IA e automação',
+                     'Desenvolvimento de habilidades criativas e interpessoais',
+                     'Cursos de gestão e liderança',
+                     'Networking ativo e empreendedorismo',
+                     'Considerar transição para área menos automatizável'
+                 ];
+             } else if (finalRisk >= 40) {
+                 riskLevel = 'Médio';
+                 riskColor = '#f59e0b';
+                 recommendations = [
+                     'Especialização em tecnologias emergentes',
+                     'Desenvolvimento de habilidades analíticas',
+                     'Comunicação e trabalho em equipe',
+                     'Certificações profissionais relevantes',
+                     'Acompanhar tendências do mercado'
+                 ];
+             } else {
+                 riskLevel = 'Baixo';
+                 riskColor = '#10b981';
+                 recommendations = [
+                     'Manter-se atualizado com inovações da área',
+                     'Desenvolver habilidades de mentoria e liderança',
+                     'Explorar oportunidades de especialização',
+                     'Construir expertise em nichos específicos',
+                     'Considerar expandir para áreas complementares'
+                 ];
+             }
+             
+             resultDiv.innerHTML = `
+                 <div style="text-align: center; margin-bottom: 1rem;">
+                     <div style="font-size: 2rem; font-weight: 700; color: ${riskColor}; margin-bottom: 0.5rem;">${finalRisk}%</div>
+                     <div style="font-weight: 600; color: ${riskColor};">Risco ${riskLevel}</div>
+                 </div>
+                 <p style="text-align: center; color: var(--text-secondary); font-size: 0.875rem;">Baseado na profissão <strong>${professionName}</strong> e escolaridade <strong>${educationName}</strong></p>
+             `;
+             resultDiv.style.display = 'block';
+             
+             // Update recommendations panel
+             recommendationPanel.innerHTML = `
+                 <h4 style="margin-bottom: 1rem; color: var(--text-primary);">Recomendações Personalizadas</h4>
+                 <ul style="text-align: left; color: var(--text-secondary); line-height: 1.6;">
+                     ${recommendations.map(rec => `<li style="margin-bottom: 0.5rem;">${rec}</li>`).join('')}
+                 </ul>
+                 <div style="margin-top: 1.5rem; padding: 1rem; background: var(--light-color); border-radius: 0.5rem; border-left: 4px solid ${riskColor};">
+                     <p style="font-size: 0.875rem; margin: 0;"><strong>Próximo passo:</strong> Comece pela primeira recomendação e dedique 2-3 horas semanais ao desenvolvimento dessas habilidades.</p>
+                 </div>
+             `;
+         }
+
+         // Filter functionality
+         document.getElementById('regionFilter')?.addEventListener('change', function() {
+             // Filter logic would go here
+             console.log('Region filter changed to:', this.value);
+         });
+
+         document.getElementById('periodFilter')?.addEventListener('change', function() {
+             // Filter logic would go here
+             console.log('Period filter changed to:', this.value);
+         });
+
+         // Responsive sidebar for mobile
+         if (window.innerWidth <= 768) {
+             document.getElementById('sidebar').classList.add('collapsed');
+             document.getElementById('mainContent').classList.add('expanded');
+         }
+
+         window.addEventListener('resize', function() {
+             if (window.innerWidth <= 768) {
+                 document.getElementById('sidebar').classList.add('collapsed');
+                 document.getElementById('mainContent').classList.add('expanded');
+             } else {
+                 document.getElementById('sidebar').classList.remove('collapsed');
+                 document.getElementById('mainContent').classList.remove('expanded');
+             }
+         });
+     </script>
+ </body>
+ </html>

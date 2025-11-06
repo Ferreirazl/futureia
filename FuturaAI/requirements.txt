@@ -1,0 +1,35 @@
+# Dependências do Projeto FuturaAI
+# Análise do Impacto da Automação no Mercado de Trabalho
+
+# Manipulação e análise de dados
+pandas>=1.5.0
+numpy>=1.21.0
+
+# Visualização de dados
+plotly>=5.10.0
+plotly-express>=0.4.1
+
+# Jupyter Notebook
+jupyter>=1.0.0
+ipykernel>=6.15.0
+
+# Análise estatística
+scipy>=1.9.0
+statsmodels>=0.13.0
+
+# Manipulação de dados adicionais
+openpyxl>=3.0.10  # Para arquivos Excel
+requests>=2.28.0  # Para download de dados
+
+# Utilitários
+matplotlib>=3.5.0  # Backup para visualizações
+seaborn>=0.11.0    # Visualizações estatísticas
+
+# Processamento de texto (para análise de dados textuais)
+nltk>=3.7
+
+# Ferramentas de desenvolvimento
+ipywidgets>=7.7.0  # Widgets interativos no Jupyter
+
+# Versões específicas testadas
+# Python>=3.8
